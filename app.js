@@ -50,5 +50,48 @@ $("savedPresets").addEventListener("change",updatePresetControls);
 $("applyPreset").addEventListener("click",()=>{if(locked())return;const p=presets.find(p=>p.name===$("savedPresets").value);if(!p)return;current().placements=p.points.slice(0,MODES[state.mode].max);save();renderSettings();renderStats();$("presetMessage").textContent="Applied "+p.name+".";});
 $("deletePreset").addEventListener("click",()=>{if(locked())return;const name=$("savedPresets").value;if(!name||!window.confirm("Delete preset "+name+"?"))return;if(!storePresets(presets.filter(p=>p.name!==name)))return;renderPresets("");renderRules();$("presetMessage").textContent="Deleted "+name+".";});
 $("startSession").addEventListener("click",()=>{if(current().deadline!==null)return;current().deadline=Date.now()+DURATION;save();updateClock();});
-$("newSession").addEventListener("click",()=>{if(!window.confirm("Start a new "+MODES[state.mode].label+" session? Current match results will be cleared."))return;const old=current();state.sessions[state.mode]={...fresh(state.mode),kill:old.kill,goal:old.goal,placements:isOldDefault(old)?fresh(state.mode).placements:[...old.placements]};save();render();});
+function snapshot(mode,session){
+ const games=[];
+ session.matches.forEach((g,i)=>{
+  if(!integer(g.place,1,MODES[mode].max)||!integer(g.kills,0,999))return;
+  const placement=session.placements[Number(g.place)-1],elim=Number(g.kills)*session.kill;
+  games.push([i+1,Number(g.place),Number(g.kills),placement,elim,placement+elim]);
+ });
+ if(!games.length)return null;
+ return {mode,games,goal:session.goal,ended:Math.min(Date.now(),session.deadline??Date.now())};
+}
+function beginNew(){
+ const old=current(),entry=snapshot(state.mode,old);
+ const note=entry?"Completed games will be saved in Past sessions. Incomplete rows will be cleared.":"Incomplete rows will be cleared.";
+ if(!window.confirm("Start a new "+MODES[state.mode].label+" session? "+note))return;
+ const next={...state,history:entry?[entry,...(state.history||[])]:state.history||[],sessions:{...state.sessions,[state.mode]:{...fresh(state.mode),kill:old.kill,goal:old.goal,placements:[...old.placements]}}};
+ try{localStorage.setItem(STORE,JSON.stringify(next));}catch{window.alert("Could not save this session. Your current games are still here. Check your browser storage.");return;}
+ state=next;render();
+}
+function historyNode(parent,tag,content){
+ const node=document.createElement(tag);if(content!==undefined)node.textContent=content;parent.append(node);return node;
+}
+function showPast(){
+ const list=$("pastList");list.replaceChildren();
+ const entries=[...(state.history||[])];
+ for(const [mode,s] of Object.entries(state.sessions)){
+  if(s.deadline!==null&&s.deadline<=Date.now()){const entry=snapshot(mode,s);if(entry)entries.push(entry);}
+ }
+ if(!entries.length)historyNode(list,"p","No past sessions yet. Finish a timed cup or start a new session after logging a game.");
+ for(const entry of entries.sort((a,b)=>b.ended-a.ended)){
+  const games=entry.games,total=games.reduce((s,g)=>s+g[5],0);
+  const card=historyNode(list,"details"),summary=historyNode(card,"summary");
+  historyNode(summary,"strong",MODES[entry.mode].label+" · "+total+" pts");
+  historyNode(summary,"span",new Date(entry.ended).toLocaleString(undefined,{dateStyle:"medium",timeStyle:"short"}));
+  historyNode(card,"p",games.length+"/12 games · "+(total/games.length).toFixed(2)+" PPG · "+games.reduce((s,g)=>s+g[2],0)+" elims · "+games.filter(g=>g[1]===1).length+" wins");
+  historyNode(card,"p",(total>=entry.goal?"Qualified":"Missed qualification")+" · Target "+entry.goal+" pts");
+  const wrap=historyNode(card,"div");wrap.className="table-wrap";
+  const table=historyNode(wrap,"table"),head=historyNode(table,"tr");
+  for(const title of ["Game","Place","Elims","Place pts","Elim pts","Total"])historyNode(head,"th",title);
+  for(const game of games){const row=historyNode(table,"tr");for(const n of game)historyNode(row,"td",n);}
+ }
+ $("pastDialog").showModal();
+}
+$("pastSessions").addEventListener("click",showPast);
+$("newSession").addEventListener("click",beginNew);
 $("copyResults").addEventListener("click",async()=>{const s=statistics(),session=current();const result=[MODES[state.mode].label+" Ranked Cup",s.total+" / "+session.goal+" points",s.games+"/12 games",...session.matches.map((g,i)=>valid(g)?"Game "+(i+1)+": #"+g.place+" · "+g.kills+" elims · "+calculate(g).total+" pts":null).filter(Boolean)].join("\n");try{await navigator.clipboard.writeText(result);$("copyMessage").textContent="Results copied.";}catch{$("copyMessage").textContent="Could not access clipboard.";}});render();setInterval(updateClock,250);
