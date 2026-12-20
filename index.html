@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#10141c"><title>Ranked Cup | Tournament Tracker</title><meta name="description" content="Build your own tournament scoring and track every match."><link rel="stylesheet" href="style.css"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#10141c"><title>Ranked Cup | Tournament Tracker</title><meta name="description" content="Build your own tournament scoring and track every match."><link rel="stylesheet" href="style.css?v=3"></head>
 <body>
 <header class="site-header"><div class="brand"><div class="mark">R<span>↗</span></div><div><strong>RANKED<span>CUP</span></strong><small>Tournament tracker</small></div></div><div class="device">Saved on this device</div></header>
 <main>
@@ -13,6 +13,15 @@
       <label for="qualTarget">Qualification target</label><div class="input-with-unit"><input id="qualTarget" type="number" min="1" max="9999" inputmode="numeric"><span>PTS</span></div>
       <div class="rule-head"><h3>Placement points</h3><button class="link" id="resetRules">Apply default preset</button></div><p class="subtle" id="presetName">Default preset · 65-point win</p><p class="subtle">Set points for a single place or a range. New rules replace the points in that range.</p>
       <form id="placementForm"><div class="range"><label>From<input id="fromPlace" type="number" inputmode="numeric" min="1" value="1" required></label><label>To<input id="toPlace" type="number" inputmode="numeric" min="1" value="1" required></label><label>Points<input id="placePoints" type="number" inputmode="numeric" min="0" max="999" value="65" required></label></div><button class="primary apply" type="submit">Apply placement rule</button><div id="ruleMessage" role="status"></div></form>
+      <div class="preset-controls">
+        <h3>Custom presets</h3>
+        <form id="savePresetForm"><label for="customPresetName">Preset name</label><div class="preset-row"><input id="customPresetName" maxlength="40" placeholder="e.g. Duo Cup" required><button class="primary" type="submit">Save preset</button></div></form>
+        <label for="savedPresets">Saved presets</label>
+        <select id="savedPresets"><option value="">No saved presets</option></select>
+        <div class="preset-row"><button class="secondary" id="applyPreset">Apply preset</button><button class="secondary" id="deletePreset">Delete</button></div>
+        <p class="subtle">Placement points only. Saved on this device.</p>
+        <div id="presetMessage" role="status"></div>
+      </div>
       <div id="rules" class="rules"></div>
     </section>
     <section class="panel matches"><div class="section-title"><div><h2>Match history</h2><p id="matchDescription">Enter placement and combined team eliminations.</p></div><button class="secondary" id="copyResults">Copy results</button></div>
@@ -22,4 +31,4 @@
   </div>
   <footer>Custom practice scoring · Unofficial tournament tracker · Scores and sessions are stored in this browser.</footer>
 </main>
-<script src="app.js"></script></body></html>
+<script src="app.js?v=3"></script></body></html>
