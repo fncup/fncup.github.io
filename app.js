@@ -40,7 +40,7 @@ function renderRules(){$("presetName").textContent=isDefault(current())?"Default
 function renderSettings(){document.querySelectorAll("[data-mode]").forEach(tab=>tab.setAttribute("aria-selected",String(tab.dataset.mode===state.mode)));document.querySelectorAll("[data-kill]").forEach(btn=>{btn.classList.toggle("active",Number(btn.dataset.kill)===current().kill);btn.setAttribute("aria-pressed",String(Number(btn.dataset.kill)===current().kill));});$("modeName").textContent=MODES[state.mode].label.toLowerCase();$("matchDescription").textContent=state.mode==="solo"?"Enter your placement and eliminations.":"Enter placement and combined team eliminations.";$("qualTarget").value=current().goal;$("fromPlace").max=MODES[state.mode].max;$("toPlace").max=MODES[state.mode].max;$("fromPlace").value=1;$("toPlace").value=1;$("placePoints").value=current().placements[0];$("ruleMessage").textContent="";renderRules();}
 function updateClock(){const session=current(),expired=locked();const remaining=session.deadline===null?DURATION:Math.max(0,session.deadline-Date.now());const secs=Math.ceil(remaining/1000);$("clock").textContent=[Math.floor(secs/3600),Math.floor(secs/60)%60,secs%60].map(x=>String(x).padStart(2,"0")).join(":");$("clockState").textContent=expired?"ENDED":session.deadline?"LIVE":"READY";$("clockState").className="status"+(expired?" ended":session.deadline?" live":"");$("endTime").textContent=session.deadline?"Ends "+new Intl.DateTimeFormat(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZoneName:"short"}).format(session.deadline):"Start when you're ready";$("lockNotice").hidden=!expired;$("startSession").disabled=session.deadline!==null;$("startSession").textContent=expired?"Session ended":session.deadline?"Session live":"Start 3h session";for(const element of document.querySelectorAll(".settings input,.settings button,.settings select,.matches input"))element.disabled=expired;updatePresetControls();}
 function render(){renderPresets();$("presetMessage").textContent="";renderSettings();renderMatches();updateClock();}
-document.querySelectorAll("[data-mode]").forEach(tab=>tab.addEventListener("click",()=>{state.mode=tab.dataset.mode;save();render();}));
+document.querySelectorAll("[data-mode]").forEach(tab=>tab.addEventListener("click",()=>{if(statsOpen){statsMode=tab.dataset.mode;renderCareer();return;}state.mode=tab.dataset.mode;save();render();}));
 document.querySelectorAll("[data-kill]").forEach(btn=>btn.addEventListener("click",()=>{if(locked())return;current().kill=Number(btn.dataset.kill);save();renderSettings();renderStats();}));
 $("qualTarget").addEventListener("change",e=>{if(!locked()&&integer(e.target.value,1,9999)){current().goal=Number(e.target.value);save();renderStats();}e.target.value=current().goal;});
 $("placementForm").addEventListener("submit",e=>{e.preventDefault();if(locked())return;const from=$("fromPlace").value,to=$("toPlace").value,pts=$("placePoints").value;if(!integer(from,1,MODES[state.mode].max)||!integer(to,Number(from),MODES[state.mode].max)||!integer(pts,0,999)){$("ruleMessage").textContent="Enter a valid range and points.";return;}for(let i=Number(from)-1;i<Number(to);i++)current().placements[i]=Number(pts);save();renderRules();renderStats();$("ruleMessage").textContent="Placement points updated.";});
@@ -95,3 +95,51 @@ function showPast(){
 $("pastSessions").addEventListener("click",showPast);
 $("newSession").addEventListener("click",beginNew);
 $("copyResults").addEventListener("click",async()=>{const s=statistics(),session=current();const result=[MODES[state.mode].label+" Ranked Cup",s.total+" / "+session.goal+" points",s.games+"/12 games",...session.matches.map((g,i)=>valid(g)?"Game "+(i+1)+": #"+g.place+" · "+g.kills+" elims · "+calculate(g).total+" pts":null).filter(Boolean)].join("\n");try{await navigator.clipboard.writeText(result);$("copyMessage").textContent="Results copied.";}catch{$("copyMessage").textContent="Could not access clipboard.";}});render();setInterval(updateClock,250);
+
+let statsOpen=false,statsMode="all";
+function careerData(mode){
+ const entries=[...(state.history||[]),...Object.entries(state.sessions).map(([m,s])=>snapshot(m,s)).filter(Boolean)]
+ .filter(e=>mode==="all"||mode===e.mode).sort((a,b)=>a.ended-b.ended);
+ const games=entries.flatMap(e=>e.games),count=games.length;
+ const sum=(rows,k)=>rows.reduce((acc,g)=>acc+g[k],0);
+ const total=sum(games,5),wins=games.filter(g=>g[1]===1).length;
+ return {count,total,wins,elims:sum(games,2),rate:count?100*wins/count:0,avg:count?(total/count).toFixed(2):"—",place:count?"#"+(sum(games,1)/count).toFixed(1):"—",sessions:entries.length,
+ best:entries.reduce((a,e)=>Math.max(a,sum(e.games,5)),0),high:games.reduce((a,g)=>Math.max(a,g[5]),0),kills:games.reduce((a,g)=>Math.max(a,g[2]),0),recent:games.slice(-10)};
+}
+function renderCareer(){
+ const c=careerData(statsMode),fmt=n=>n.toLocaleString();
+ document.querySelectorAll("[data-mode]").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.mode===statsMode)));
+ $("allModes").setAttribute("aria-selected",String(statsMode==="all"));
+ $("scopeLabel").textContent=(MODES[statsMode]?.label||"All modes").toUpperCase()+" · TOTAL POINTS";
+ $("careerScore").textContent=fmt(c.total);
+ $("careerCaption").textContent=c.count?fmt(c.sessions)+" session"+(c.sessions===1?"":"s")+" · "+fmt(c.count)+" game"+(c.count===1?"":"s"):"Log a game in Tracker to start your stats.";
+ $("winRate").textContent=c.count?Number(c.rate.toFixed(1))+"%":"—";
+ $("winRate").parentElement.style.setProperty("--rate",c.rate+"%");
+ $("careerTiles").replaceChildren();
+ for(const [label,value] of [["Games played",fmt(c.count)],["Wins",fmt(c.wins)],["Eliminations",fmt(c.elims)],["Avg placement",c.place],["Points / game",c.avg],["Elims / game",c.count?(c.elims/c.count).toFixed(2):"—"]]){
+  const tile=historyNode($("careerTiles"),"article");historyNode(tile,"span",label);historyNode(tile,"strong",value);
+ }
+ $("records").replaceChildren();
+ for(const [label,value] of [["Best session",fmt(c.best)+" pts"],["Best game",fmt(c.high)+" pts"],["Most elims in a game",fmt(c.kills)]]){
+  const row=historyNode($("records"),"div");row.className="rule";historyNode(row,"span",label);historyNode(row,"strong",c.count?value:"—");
+ }
+ const bars=$("gameBars");bars.replaceChildren();
+ if(!c.count)historyNode(bars,"p","Your last 10 scores will appear here.");
+ const peak=Math.max(1,...c.recent.map(g=>g[5]));
+ for(const g of c.recent){
+  const col=historyNode(bars,"div");col.title="#"+g[1]+" · "+g[2]+" elims · "+g[5]+" pts";
+  historyNode(col,"span",g[5]);historyNode(col,"i").style.height=Math.max(2,105*g[5]/peak)+"px";
+ }
+}
+function switchView(open){
+ statsOpen=open;
+ $("trackIntro").hidden=$("trackerView").hidden=open;
+ $("statsIntro").hidden=$("statsView").hidden=$("allModes").hidden=!open;
+ $("trackerTab").setAttribute("aria-pressed",String(!open));$("statsTab").setAttribute("aria-pressed",String(open));
+ $("allModes").parentElement.classList.toggle("five",open);
+ if(open)renderCareer();else document.querySelectorAll("[data-mode]").forEach(t=>t.setAttribute("aria-selected",String(t.dataset.mode===state.mode)));
+}
+$("allModes").onclick=()=>{statsMode="all";renderCareer();};
+$("statsTab").onclick=()=>switchView(true);
+$("trackerTab").onclick=()=>switchView(false);
+$("statsPast").onclick=showPast;
