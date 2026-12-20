@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#10141c"><title>Ranked Cup | Tournament Tracker</title><meta name="description" content="Build your own tournament scoring and track every match."><link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="site-header"><div class="brand"><div class="mark">R<span>↗</span></div><div><strong>RANKED<span>CUP</span></strong><small>Tournament tracker</small></div></div><div class="device">Saved on this device</div></header>
+<main>
+  <section class="intro"><div><h1>Make every game count.</h1><p>Set your scoring. Track your matches. Chase qualification.</p></div><div class="session-actions"><button class="secondary" id="newSession">New session</button><button id="startSession" class="primary">Start 3h session</button></div></section>
+  <nav class="tabs" aria-label="Team size" role="tablist"><button role="tab" data-mode="solo">Solo <small>1 player</small></button><button role="tab" data-mode="duo">Duo <small>2 players</small></button><button role="tab" data-mode="trio">Trio <small>3 players</small></button><button role="tab" data-mode="squads">Squads <small>4 players</small></button></nav>
+  <section class="summary"><div class="score-card"><div class="eyebrow">TOTAL POINTS <span id="qualBadge"></span></div><div class="score-number"><span id="total">0</span><span class="goal"> / <span id="goalDisplay">250</span></span></div><div class="progress" role="progressbar" id="progress" aria-label="Qualification progress" aria-valuemin="0" aria-valuemax="100"><div id="progressFill"></div></div><div id="remaining" class="muted">250 points to qualify</div></div><div class="session-card"><div class="eyebrow">SESSION CLOCK <span id="clockState" class="status">READY</span></div><div id="clock" class="clock">03:00:00</div><div id="endTime" class="muted">Start when you're ready</div><div id="lockNotice" class="notice" hidden>Session ended. Scores and rules are locked.</div></div></section>
+  <section class="stats"><article><span>Games played</span><strong id="gamesCount">0<span>/12</span></strong></article><article><span>Current PPG</span><strong id="average">—</strong></article><article><span>PPG to qualify</span><strong id="needed">20.84</strong></article><article><span>Eliminations</span><strong id="elims">0</strong></article><article><span>Projected score</span><strong id="projected">—</strong></article><article><span>Wins</span><strong id="wins">0</strong></article></section>
+  <div class="layout">
+    <section class="panel settings"><div class="section-title"><div><h2>Scoring rules</h2><p>Customize your <span id="modeName"></span> cup.</p></div></div>
+      <label for="killPoints">Points per elimination</label><div class="choice" id="killChoices"><button data-kill="0">0</button><button data-kill="1">1</button><button data-kill="2">2</button><button data-kill="3">3</button></div>
+      <label for="qualTarget">Qualification target</label><div class="input-with-unit"><input id="qualTarget" type="number" min="1" max="9999" inputmode="numeric"><span>PTS</span></div>
+      <div class="rule-head"><h3>Placement points</h3><button class="link" id="resetRules">Restore default</button></div><p class="subtle">Set points for a single place or a range. New rules replace the points in that range.</p>
+      <form id="placementForm"><div class="range"><label>From<input id="fromPlace" type="number" inputmode="numeric" min="1" value="1" required></label><label>To<input id="toPlace" type="number" inputmode="numeric" min="1" value="1" required></label><label>Points<input id="placePoints" type="number" inputmode="numeric" min="0" max="999" value="25" required></label></div><button class="primary apply" type="submit">Apply placement rule</button><div id="ruleMessage" role="status"></div></form>
+      <div id="rules" class="rules"></div>
+    </section>
+    <section class="panel matches"><div class="section-title"><div><h2>Match history</h2><p id="matchDescription">Enter placement and combined team eliminations.</p></div><button class="secondary" id="copyResults">Copy results</button></div>
+      <div class="table-wrap"><table><thead><tr><th>Game</th><th>Place</th><th>Elims</th><th>Place pts</th><th>Elim pts</th><th>Total</th></tr></thead><tbody id="matchRows"></tbody></table></div>
+      <div id="copyMessage" role="status"></div>
+    </section>
+  </div>
+  <footer>Custom practice scoring · Unofficial tournament tracker · Scores and sessions are stored in this browser.</footer>
+</main>
+<script src="app.js"></script></body></html>
